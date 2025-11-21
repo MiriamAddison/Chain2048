@@ -2,11 +2,11 @@
 pragma solidity ^0.8.24;
 
 import {FHE, euint32, externalEuint32, ebool} from "@fhevm/solidity/lib/FHE.sol";
-import {SepoliaConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
+import {ZamaEthereumConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 
 /// @title Chain2048 - Encrypted 2048 Game DApp
 /// @notice A FHEVM-based game where players submit encrypted scores and compete on a leaderboard
-contract Chain2048 is SepoliaConfig {
+contract Chain2048 is ZamaEthereumConfig {
     // Player score storage: address => encrypted score
     mapping(address => euint32) private _playerScores;
     // Track whether a player's score has been initialized to avoid operating on an uninitialized handle

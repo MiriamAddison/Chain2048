@@ -65,7 +65,7 @@ export function useChain2048() {
           // Load FHEVM SDK from CDN
           if (!(window as any).relayerSDK) {
             const script = document.createElement("script");
-            script.src = "https://cdn.zama.ai/relayer-sdk-js/0.2.0/relayer-sdk-js.umd.cjs";
+            script.src = "https://cdn.zama.org/relayer-sdk-js/0.3.0-5/relayer-sdk-js.umd.cjs";
             script.type = "text/javascript";
             document.head.appendChild(script);
             await new Promise((resolve) => {

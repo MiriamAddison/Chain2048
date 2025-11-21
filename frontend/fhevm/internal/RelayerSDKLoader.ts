@@ -1,5 +1,5 @@
 import { FhevmRelayerSDKType, FhevmWindowType } from "./fhevmTypes";
-import { SDK_CDN_URL } from "./constants";
+import { SDK_CDN_URL, SDK_LOCAL_URL } from "./constants";
 
 type TraceType = (message?: unknown, ...optionalParams: unknown[]) => void;
 
@@ -51,35 +51,39 @@ export class RelayerSDKLoader {
         return;
       }
 
-      const script = document.createElement("script");
-      script.src = SDK_CDN_URL;
-      script.type = "text/javascript";
-      script.async = true;
-
-      script.onload = () => {
-        if (!isFhevmWindowType(window, this._trace)) {
-          console.log("[RelayerSDKLoader] script onload FAILED...");
+      const addScript = (src: string, onfail?: () => void) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.type = "text/javascript";
+        s.async = true;
+        s.onload = () => {
+          if (!isFhevmWindowType(window, this._trace)) {
+            console.log("[RelayerSDKLoader] script onload FAILED...");
+            reject(
+              new Error(
+                `RelayerSDKLoader: Relayer SDK script has been loaded from ${src}, but window.relayerSDK is invalid.`
+              )
+            );
+            return;
+          }
+          resolve();
+        };
+        s.onerror = () => {
+          console.log(`[RelayerSDKLoader] script onerror for ${src}`);
+          if (onfail) {
+            onfail();
+            return;
+          }
           reject(
-            new Error(
-              `RelayerSDKLoader: Relayer SDK script has been successfully loaded from ${SDK_CDN_URL}, however, the window.relayerSDK object is invalid.`
-            )
+            new Error(`RelayerSDKLoader: Failed to load Relayer SDK from ${src}`)
           );
-        }
-        resolve();
+        };
+        console.log(`[RelayerSDKLoader] add script to DOM: ${src}`);
+        document.head.appendChild(s);
       };
 
-      script.onerror = () => {
-        console.log("[RelayerSDKLoader] script onerror... ");
-        reject(
-          new Error(
-            `RelayerSDKLoader: Failed to load Relayer SDK from ${SDK_CDN_URL}`
-          )
-        );
-      };
-
-      console.log("[RelayerSDKLoader] add script to DOM...");
-      document.head.appendChild(script);
-      console.log("[RelayerSDKLoader] script added!")
+      // Try CDN first, fallback to local copy in /public
+      addScript(SDK_CDN_URL, () => addScript(SDK_LOCAL_URL));
     });
   }
 }
@@ -108,8 +112,11 @@ function isFhevmRelayerSDKType(
     trace?.("RelayerSDKLoader: relayerSDK.createInstance is invalid");
     return false;
   }
-  if (!objHasProperty(o, "SepoliaConfig", "object", trace)) {
-    trace?.("RelayerSDKLoader: relayerSDK.SepoliaConfig is invalid");
+  // Accept either SepoliaConfig (older) or ZamaEthereumConfig (newer)
+  const hasSepolia = objHasProperty(o, "SepoliaConfig", "object", trace);
+  const hasZamaEth = objHasProperty(o, "ZamaEthereumConfig", "object", trace);
+  if (!hasSepolia && !hasZamaEth) {
+    trace?.("RelayerSDKLoader: missing SepoliaConfig/ZamaEthereumConfig");
     return false;
   }
   if ("__initialized__" in o) {
